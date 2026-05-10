@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>전국 미세먼지 조회</title>
+
+  <style>
+
+    body{
+      margin:0;
+      font-family:Arial;
+      background:#f2f2f2;
+
+      display:flex;
+      justify-content:center;
+      align-items:center;
+
+      height:100vh;
+    }
+
+    .container{
+
+      background:white;
+
+      width:500px;
+
+      padding:30px;
+
+      border-radius:15px;
+
+      box-shadow:0 0 10px rgba(0,0,0,0.1);
+
+      text-align:center;
+    }
+
+    h1{
+      margin-bottom:20px;
+    }
+
+    select{
+
+      width:220px;
+
+      padding:10px;
+
+      font-size:16px;
+
+      margin:5px;
+    }
+
+    button{
+
+      padding:10px 15px;
+
+      font-size:16px;
+
+      cursor:pointer;
+
+      margin-top:10px;
+    }
+
+    #result{
+
+      margin-top:20px;
+
+      background:#fafafa;
+
+      padding:15px;
+
+      border-radius:10px;
+
+      text-align:left;
+    }
+
+    .good{
+      color:green;
+      font-weight:bold;
+    }
+
+    .normal{
+      color:orange;
+      font-weight:bold;
+    }
+
+    .bad{
+      color:red;
+      font-weight:bold;
+    }
+
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>전국 실시간 미세먼지 조회</h1>
+
+  <!-- 시도 선택 -->
+  <select id="sido" onchange="loadStations()">
+
+    <option>서울</option>
+    <option>부산</option>
+    <option>대구</option>
+    <option>인천</option>
+    <option>광주</option>
+    <option>대전</option>
+    <option>울산</option>
+    <option selected>전북</option>
+    <option>전남</option>
+    <option>경기</option>
+    <option>강원</option>
+    <option>충북</option>
+    <option>충남</option>
+    <option>경북</option>
+    <option>경남</option>
+    <option>제주</option>
+
+  </select>
+
+  <!-- 측정소 선택 -->
+  <select id="station">
+
+    <option>
+      측정소 불러오는 중...
+    </option>
+
+  </select>
+
+  <br>
+
+  <button onclick="getDust()">
+    조회
+  </button>
+
+  <div id="result">
+    시/도와 측정소를 선택하세요.
+  </div>
+
+</div>
+
+<script>
+
+const API_KEY =
+  "b848dec37b093ce2db36a45941429c4ea658136bd5350d07f426dea0548c3dfd";
+
+let savedItems = [];
+
+async function loadStations(){
+
+  const sido =
+    document.getElementById("sido").value;
+
+  const url =
+    `https://apis.data.go.kr/B552584/` +
+    `ArpltnInforInqireSvc/` +
+    `getCtprvnRltmMesureDnsty` +
+    `?serviceKey=${API_KEY}` +
+    `&returnType=json` +
+    `&numOfRows=100` +
+    `&pageNo=1` +
+    `&sidoName=${sido}` +
+    `&ver=1.0`;
+
+  try{
+
+    const response =
+      await fetch(url);
+
+    const data =
+      await response.json();
+
+    const items =
+      data.response.body.items;
+
+    savedItems = items;
+
+    const stationSelect =
+      document.getElementById("station");
+
+    stationSelect.innerHTML = "";
+
+    for(let item of items){
+
+      const option =
+        document.createElement("option");
+
+      option.value =
+        item.stationName;
+
+      option.textContent =
+        item.stationName;
+
+      stationSelect.appendChild(option);
+    }
+
+  }
+
+  catch(error){
+
+    console.log(error);
+
+    document.getElementById("result").innerHTML =
+      "측정소 불러오기 실패";
+  }
+}
+
+function getDust(){
+
+  const station =
+    document.getElementById("station").value;
+
+  const item =
+    savedItems.find(v =>
+      v.stationName === station
+    );
+
+  if(!item){
+
+    document.getElementById("result").innerHTML =
+      "데이터 없음";
+
+    return;
+  }
+
+  const pm10 =
+    Number(item.pm10Value);
+
+  let grade = "";
+  let className = "";
+
+  if(pm10 <= 30){
+
+    grade = "좋음 😊";
+    className = "good";
+  }
+
+  else if(pm10 <= 80){
+
+    grade = "보통 😐";
+    className = "normal";
+  }
+
+  else{
+
+    grade = "나쁨 😷";
+    className = "bad";
+  }
+
+  document.getElementById("result").innerHTML = `
+
+    <h2>${item.stationName}</h2>
+
+    <p class="${className}">
+      미세먼지(PM10):
+      ${item.pm10Value}
+      (${grade})
+    </p>
+
+    <p>
+      초미세먼지(PM2.5):
+      ${item.pm25Value}
+    </p>
+
+    <p>
+      측정시간:
+      ${item.dataTime}
+    </p>
+
+  `;
+}
+
+loadStations();
+
+</script>
+
+</body>
+</html>
